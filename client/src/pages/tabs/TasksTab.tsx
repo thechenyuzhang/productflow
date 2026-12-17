@@ -1,3 +1,4 @@
+import { taskSummary } from "@shared/taskSummary";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
@@ -69,21 +70,26 @@ export default function TasksTab({ projectId }: { projectId: number }) {
     return Array.from(new Set(tasks.map((t) => t.category)));
   }, [tasks]);
 
-  const totalHours = useMemo(() => {
-    return filteredTasks.reduce((sum, t) => sum + (t.estimatedHours || 0), 0);
-  }, [filteredTasks]);
+  const { count, estimate, progressPercent } = useMemo(
+    () => taskSummary(filteredTasks),
+    [filteredTasks]
+  );
 
-  const copyTasksToClipboard = () => {
+  const copyTasksToClipboard = async () => {
     const text = filteredTasks
       .map(
         (t, i) =>
           `${i + 1}. [${t.category.toUpperCase()}] ${t.title}${
             t.description ? `\n   ${t.description}` : ""
-          }${t.estimatedHours ? ` (~${t.estimatedHours}h)` : ""}`
+          }${t.estimatedHours !== null ? ` (~${t.estimatedHours}h)` : ""}`
       )
       .join("\n\n");
-    navigator.clipboard.writeText(text);
-    toast.success("Tasks copied to clipboard!");
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("Tasks copied to clipboard!");
+    } catch {
+      toast.error("Clipboard unavailable. Try downloading Markdown or JSON.");
+    }
   };
 
   const exportAsMarkdown = () => {
@@ -94,14 +100,14 @@ export default function TasksTab({ projectId }: { projectId: number }) {
     });
 
     let md = `# Development Tasks\n\n`;
-    md += `Total: ${filteredTasks.length} tasks | Estimated: ${totalHours}h\n\n`;
+    md += `Total: ${filteredTasks.length} tasks | Estimated: ${estimate}\n\n`;
 
     Object.entries(grouped).forEach(([cat, catTasks]) => {
       md += `## ${cat.charAt(0).toUpperCase() + cat.slice(1)}\n\n`;
       catTasks.forEach((t) => {
         const status = t.status === "done" ? "x" : " ";
         md += `- [${status}] **${t.title}**`;
-        if (t.estimatedHours) md += ` (~${t.estimatedHours}h)`;
+        if (t.estimatedHours !== null) md += ` (~${t.estimatedHours}h)`;
         md += `\n`;
         if (t.description) md += `  ${t.description}\n`;
         md += `\n`;
@@ -170,16 +176,13 @@ export default function TasksTab({ projectId }: { projectId: number }) {
     );
   }
 
-  const doneCount = tasks.filter((t) => t.status === "done").length;
-  const progressPercent = tasks.length > 0 ? Math.round((doneCount / tasks.length) * 100) : 0;
-
   return (
     <div className="space-y-6">
       {/* Summary & Controls */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h3 className="font-medium">
-            {tasks.length} Tasks &middot; {totalHours}h estimated &middot;{" "}
+            {count} Tasks &middot; {estimate} estimated &middot;{" "}
             {progressPercent}% complete
           </h3>
           <div className="w-48 h-1.5 bg-muted rounded-full mt-2">
@@ -301,7 +304,7 @@ export default function TasksTab({ projectId }: { projectId: number }) {
                     </p>
                   )}
                 </div>
-                {task.estimatedHours && (
+                {task.estimatedHours !== null && (
                   <span className="text-xs text-muted-foreground shrink-0 mt-1">
                     ~{task.estimatedHours}h
                   </span>
