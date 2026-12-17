@@ -1,12 +1,23 @@
-# ProductFlow · From interview notes to development tasks
+# ProductFlow · How much work is still unknown?
 
-A product team needs a way to connect what customers said with what engineers are asked to build. ProductFlow organizes customer material, research, insights, proposals and tasks within one [project workspace](client/src/pages/ProjectWorkspace.tsx).
+One product manager in the [example interviews](client/src/lib/exampleData.ts) describes spending almost 45 minutes getting started. What should a product team do with that observation? ProductFlow connects the source material, a proposed change and the work needed to evaluate it in [one workspace](client/src/pages/ProjectWorkspace.tsx).
 
-## Explore the example without an account
+![An example three-hour change and a test with no estimate remain two different kinds of work.](docs/project-overview.png)
 
-Start with [the sample interviews](client/src/lib/exampleData.ts). In the first transcript a product manager reports spending almost 45 minutes getting started. That gives a team a specific observation to investigate. It does not say how often other customers encounter the same problem.
+## An estimate that survives export
 
-A reviewer might propose a shorter onboarding flow and break the proposal into a three-hour interface change and a test task whose scope is still unknown. [The task view](client/src/pages/tabs/TasksTab.tsx) filters by status and category. Its estimate and Markdown export should both say `3h (1 unestimated)` for that pair. An explicit estimate of zero counts as a known estimate. The hours are planning inputs, not observed labor.
+Try a proposed onboarding revision in [the task view](client/src/pages/tabs/TasksTab.tsx). These planning values are illustrative.
+
+| Selected tasks | Summary |
+| --- | --- |
+| Interface revision, 3 hours | `3h` |
+| Revision and an unestimated test | `3h (1 unestimated)` |
+| Revision and a test explicitly set to zero | `3h` |
+
+The [summary helper](shared/taskSummary.ts) keeps the distinction visible after filtering and export. The original interview suggests a problem worth studying. One participant cannot tell us how prevalent it is, and the time estimate says nothing about whether a redesign will help.
+
+<details>
+<summary>Reproduce the estimate and run the full workspace</summary>
 
 ## Check the calculation locally
 
@@ -27,3 +38,5 @@ The focused test exercises [the estimate helper](shared/taskSummary.ts) without 
 - Check [server configuration](server/_core/env.ts) and [the login redirect](client/src/const.ts) for OAuth, app ID and session settings. `pnpm dev` starts the development server once services are configured. The default port is 3000, with a fallback to an available port.
 
 File storage, model requests and Stripe billing require independent configuration and may incur charges. Keep credentials on the server. Use fictional interview material while validating the workflow, and check generated insights against the source before making decisions.
+
+</details>
